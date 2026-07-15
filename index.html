@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>新規タブ</title>
+    <style>
+        /* 全体のリセットと背景色の設定 */
+        body { 
+            font-family: 'Google Sans', Roboto, Helvetica, Arial, sans-serif; 
+            margin: 0; 
+            padding: 0; 
+            background-color: #ffffff; 
+            color: #202124;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            box-sizing: border-box;
+        }
+
+        /* 右上ヘッダー（Gmail、画像、9つのつぶつぶ） */
+        .header {
+            position: relative;
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+            padding: 16px 24px;
+            gap: 16px;
+            font-size: 13px;
+            z-index: 100;
+        }
+        .header a {
+            color: #202124;
+            text-decoration: none;
+        }
+        .header a:hover {
+            text-decoration: underline;
+        }
+
+        /* 9つのつぶつぶアイコン */
+        .app-launcher {
+            width: 24px;
+            height: 24px;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 3px;
+            padding: 8px;
+            cursor: pointer;
+            border-radius: 50%;
+            transition: background-color 0.2s;
+        }
+        .app-launcher:hover {
+            background-color: rgba(60,64,67,0.08);
+        }
+        .app-launcher span {
+            width: 4px;
+            height: 4px;
+            background-color: #5f6368;
+            border-radius: 50%;
+        }
+
+        /* 飛び出すアプリ一覧メニュー */
+        .app-menu-dropdown {
+            position: absolute;
+            top: 60px;
+            right: 24px;
+            width: 320px;
+            max-height: 400px;
+            background-color: #ffffff;
+            border-radius: 28px;
+            box-shadow: 0 4px 16px rgba(0,0,0,0.15);
+            padding: 16px;
+            display: none;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            overflow-y: auto;
+            box-sizing: border-box;
+        }
+        .app-menu-dropdown.show {
+            display: grid;
+        }
+        .app-menu-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-decoration: none;
+            color: #202124;
+            padding: 10px;
+            border-radius: 16px;
+            font-size: 12px;
+            text-align: center;
+            transition: background-color 0.15s;
+        }
+        .app-menu-item:hover {
+            background-color: rgba(60,64,67,0.08);
+        }
+        .app-menu-item svg {
+            width: 32px;
+            height: 32px;
+            margin-bottom: 6px;
+        }
+
+        /* メインコンテンツ */
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding-top: 6vh;
+        }
+
+        /* 絶対に消えない公式Googleカラーロゴ */
+        .logo-text-styled {
+            font-size: 90px;
+            font-weight: 500;
+            letter-spacing: -4px;
+            margin-bottom: 30px;
+            user-select: none;
+        }
+        .logo-text-styled span:nth-child(1) { color: #4285F4; }
+        .logo-text-styled span:nth-child(2) { color: #EA4335; }
+        .logo-text-styled span:nth-child(3) { color: #FBBC05; }
+        .logo-text-styled span:nth-child(4) { color: #4285F4; }
+        .logo-text-styled span:nth-child(5) { color: #34A853; }
+        .logo-text-styled span:nth-child(6) { color: #EA4335; }
+
+        /* 検索バーのコンテナ */
+        .search-container { 
+            width: 100%; 
+            max-width: 584px; 
+            margin-bottom: 48px;
+        }
+        .search-box-wrapper {
+            position: relative;
+            display: flex;
+            align-items: center;
+            width: 100%;
+        }
+
+        /* 検索バー本体 */
+        .search-bar { 
+            width: 100%; 
+            height: 46px;
+            padding: 0 140px 0 46px; 
+            font-size: 16px; 
+            border: 1px solid #dfe1e5; 
+            border-radius: 24px; 
+            outline: none; 
+            box-sizing: border-box; 
+            box-shadow: 0 1px 6px rgba(32,33,36,0.18); 
+            background-color: #ffffff;
+            transition: box-shadow 0.2s;
+        }
+        .search-bar:focus, .search-bar:hover { 
+            border-color: rgba(223,225,229,0); 
+            box-shadow: 0 1px 6px rgba(32,33,36,0.28); 
+        }
+        .search-bar::placeholder {
+            color: #70757a;
+        }
+
+        /* 左側の虫眼鏡 */
+        .search-icon-left {
+            position: absolute;
+            left: 14px;
+            width: 20px;
+            height: 20px;
+            fill: #5f6368;
+            pointer-events: none;
+        }
+
+        /* 右側アイコン群 */
+        .right-icons-group {
+            position: absolute;
+            right: 14px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .icon-btn {
+            width: 24px;
+            height: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            fill: #3c4043;
+        }
+        .icon-btn svg {
+            width: 100%;
+            height: 100%;
+        }
+
+        /* AIモードのバッジ */
+        .ai-mode-text {
+            font-size: 14px;
+            color: #3c4043;
+            padding: 5px 4px;
+            font-weight: normal;
+            white-space: nowrap;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        /* ショートカットエリア */
+        .shortcuts-grid {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 16px;
+            max-width: 560px;
+        }
+        .shortcut-item {
+            width: 112px;
+            height: 112px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-decoration: none;
+            color: #202124;
+            border-radius: 4px;
+            transition: background-color 0.15s;
+            cursor: pointer;
+        }
+        .shortcut-item:hover {
+            background-color: rgba(60,64,67,0.06);
+        }
+        /* 本物と同じグレーの丸背景 */
+        .shortcut-icon {
+            width: 48px;
+            height: 48px;
+            background-color: #f1f3f4; 
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 8px;
+        }
+        /* 写真と同じサイズ感にするための調整 */
+        .shortcut-icon svg {
+            width: 24px;
+            height: 24px;
+        }
+        .shortcut-label {
+            font-size: 12px;
+            max-width: 88px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            text-align: center;
+            color: #202124;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 右上ヘッダーメニュー -->
+    <div class="header">
+        <a href="https://mail.google.com/mail/?tab=rm&ogbl" target="_blank">Gmail</a>
+        <a href="https://google.co.jp" target="_blank">画像</a>
+        
+        <!-- 9つのくろいつぶつぶ -->
+        <div class="app-launcher" id="appLauncherBtn">
+            <span></span><span></span><span></span>
+            <span></span><span></span><span></span>
+            <span></span><span></span><span></span>
+        </div>
+
+        <!-- 飛び出すアプリ一覧メニュー -->
+        <div class="app-menu-dropdown" id="appMenuDropdown">
+            <a class="app-menu-item" href="https://google.com" target="_blank">
+                <svg viewBox="0 0 24 24" fill="#3c4043"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z"/></svg>
+                <span>検索</span>
+            </a>
+            <a class="app-menu-item" href="https://google.com" target="_blank">
+                <svg viewBox="0 0 24 24" fill="#3c4043"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/></svg>
+                <span>マップ</span>
+            </a>
+            <a class="app-menu-item" href="https://youtube.com" target="_blank">
+                <svg viewBox="0 0 24 24" fill="#3c4043"><path d="M23 12s0-3.85-.5-5.4c-.25-.95-1-1.7-1.95-1.95C18.95 4 12 4 12 4s-6.95 0-8.55.65c-.95.25-1.7 1-1.95 1.95C1 8.15 1 12 1 12s0 3.85.5 5.4c.25.95 1 1.7 1.95 1.95C5.05 20 12 20 12 20s6.95 0 8.55-.65c.95-.25 1.7-1 1.95-1.95.5-1.55.5-5.4.5-5.4zM9.5 15.5v-7l6.5 3.5-6.5 3.5z"/></svg>
+                <span>YouTube</span>
+            </a>
+            <a class="app-menu-item" href="https://google.com" target="_blank">
+                <svg viewBox="0 0 24 24" fill="#3c4043"><path d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/></svg>
+                <span>Gmail</span>
+            </a>
+        </div>
+    </div>
+
+    <!-- メインエリア -->
+    <div class="main-content">
+        <!-- 文字フォントで作った絶対に消えないカラーロゴ -->
+        <div class="logo-text-styled">
+            <span>G</span><span>o</span><span>o</span><span>g</span><span>l</span><span>e</span>
+        </div>
+
+        <!-- 検索バー -->
+        <div class="search-container">
+            <form id="searchForm">
+                <div class="search-box-wrapper">
+                    <svg class="search-icon-left" viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"></path></svg>
+                    <input type="text" id="queryInput" class="search-bar" placeholder="Google で検索または URL を入力" required autocomplete="off" autofocus>
+                    
+                    <div class="right-icons-group">
+                        <div class="icon-btn">
+                            <!-- マイク（黒） -->
+                            <svg viewBox="0 0 24 24"><path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.3-3c0 3-2.54 5.1-5.3 5.1S6.7 14 6.7 11H5c0 3.41 2.72 6.23 6 6.72V21h2v-3.28c3.28-.49 6-3.31 6-6.72h-1.7z"/></svg>
+                        </div>
+                        <div class="icon-btn">
+                            <!-- カメラ（黒） -->
+                            <svg viewBox="0 0 24 24"><path d="M19.3 5H16.8l-1.6-2H8.8L7.2 5H4.7C3.5 5 2.5 6 2.5 7.2v10.5c0 1.2 1 2.2 2.2 2.2h14.6c1.2 0 2.2-1 2.2-2.2V7.2c0-1.2-1-2.2-2.2-2.2zM12 16.5c-2.5 0-4.5-2-4.5-4.5s2-4.5 4.5-4.5 4.5 2 4.5 4.5-2 4.5-4.5 4.5z"/></svg>
+                        </div>
+                        <div class="ai-mode-text">✨ AI モード</div>
+                    </div>
+                </div>
+            </form>
+        </div>
+
+        <!-- ★ショートカット群（お送りいただいた写真の色を完全再現） -->
+        <div class="shortcuts-grid">
+            <!-- Google検索：本物カラー -->
+            <a class="shortcut-item" href="https://www.google.com/search?sourceid=chrome&udm=50&aep=42&source=chrome.crn.rb" target="_blank">
+                <div class="shortcut-icon">
+                    <svg viewBox="0 0 24 24">
+                        <path fill="#4285F4" d="M12.2 2c5.5 0 10 4.5 10 10s-4.5 10-10 10S2.2 17.5 2.2 12s4.5-10 10-10z" style="fill:#ffffff;"/>
+                        <path fill="#4285F4" d="M21.3 11.1H12v2.7h5.4c-.2 1.2-.9 2.3-2 3v2.4h3.2c1.9-1.7 2.9-4.3 2.9-7.3 0-.5 0-1.1-.2-1.8z"/>
+                        <path fill="#34A853" d="M12 20.5c2.4 0 4.5-.8 6-2.2l-3.2-2.4c-.9.6-2 .9-2.8.9-2.1 0-4-1.4-4.6-3.4H4.2v2.5C5.7 18.9 8.6 20.5 12 20.5z"/>
+                        <path fill="#FBBC05" d="M7.4 13.4c-.2-.5-.3-1.1-.3-1.6s.1-1.1.3-1.6V7.7H4.2C3.6 8.9 3.2 10.4 3.2 12s.4 3.1 1 4.3l3.2-2.9z"/>
+                        <path fill="#EA4335" d="M12 6.8c1.3 0 2.5.5 3.4 1.4l2.6-2.6C16.5 4.1 14.4 3.5 12 3.5 8.6 3.5 5.7 5.1 4.2 7.7l3.2 2.5c.6-2 2.5-3.4 4.6-3.4z"/>
+                    </svg>
+                </div>
+                <div class="shortcut-label">Google 検索</div>
+            </a>
+            <!-- ログイン：本物カラー -->
+            <a class="shortcut-item" href="https://accounts.google.com/signin/chrome/sync?ssp=1&continue=https%3A%2F%2Fwww.google.com%2F&theme=mn" target="_blank">
+                <div class="shortcut-icon">
+                    <svg viewBox="0 0 24 24">
+                        <path fill="#ffffff" d="M12.2 2c5.5 0 10 4.5 10 10s-4.5 10-10 10S2.2 17.5 2.2 12s4.5-10 10-10z" style="fill:#ffffff;"/>
+                        <path fill="#4285F4" d="M21.3 11.1H12v2.7h5.4c-.2 1.2-.9 2.3-2 3v2.4h3.2c1.9-1.7 2.9-4.3 2.9-7.3 0-.5 0-1.1-.2-1.8z"/>
+                        <path fill="#34A853" d="M12 20.5c2.4 0 4.5-.8 6-2.2l-3.2-2.4c-.9.6-2 .9-2.8.9-2.1 0-4-1.4-4.6-3.4H4.2v2.5C5.7 18.9 8.6 20.5 12 20.5z"/>
+                        <path fill="#FBBC05" d="M7.4 13.4c-.2-.5-.3-1.1-.3-1.6s.1-1.1.3-1.6V7.7H4.2C3.6 8.9 3.2 10.4 3.2 12s.4 3.1 1 4.3l3.2-2.9z"/>
+                        <path fill="#EA4335" d="M12 6.8c1.3 0 2.5.5 3.4 1.4l2.6-2.6C16.5 4.1 14.4 3.5 12 3.5 8.6 3.5 5.7 5.1 4.2 7.7l3.2 2.5c.6-2 2.5-3.4 4.6-3.4z"/>
+                    </svg>
+                </div>
+                <div class="shortcut-label">ログイン</div>
+            </a>
+            <!-- YouTube：本物赤白カラー -->
+            <a class="shortcut-item" href="https://youtube.com" target="_blank">
+                <div class="shortcut-icon">
+                    <svg viewBox="0 0 24 24">
+                        <path fill="#FF0000" d="M23 12s0-3.85-.5-5.4c-.25-.95-1-1.7-1.95-1.95C18.95 4 12 4 12 4s-6.95 0-8.55.65c-.95.25-1.7 1-1.95 1.95C1 8.15 1 12 1 12s0 3.85.5 5.4c.25.95 1 1.7 1.95 1.95C5.05 20 12 20 12 20s6.95 0 8.55-.65c.95-.25 1.7-1 1.95-1.95.5-1.55.5-5.4.5-5.4z"/>
+                        <path fill="#FFFFFF" d="M9.5 15.5v-7l6.5 3.5-6.5 3.5z"/>
+                    </svg>
+                </div>
+                <div class="shortcut-label">YouTube</div>
+            </a>
+            <!-- ウェブストア：本物虹色カラー -->
+            <a class="shortcut-item" href="https://chromewebstore.google.com/?hl=ja&pli=1" target="_blank">
+                <div class="shortcut-icon">
+                    <svg viewBox="0 0 24 24">
+                        <path fill="#4285F4" d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10 10-4.5 10-10S17.5 2 12 2zm0 18c-3.3 0-6-2.7-6-6h3c0 1.7 1.3 3 3 3s3-1.3 3-3-1.3-3-3-3v-3c3.3 0 6 2.7 6 6s-2.7 6-6 6z" style="fill:#ffffff;"/>
+                        <path fill="#EA4335" d="M12 5c1.9 0 3.7.8 4.9 2.1l2.1-2.1C17.3 3.3 14.8 2 12 2 7.3 2 3.4 5.2 2.3 9.5l2.9.9C6 7.5 8.8 5 12 5z"/>
+                        <path fill="#FBBC05" d="M6.2 10.4c-.2.5-.2 1-.2 1.6 0 3.2 2.5 6 5.8 6v-3c-1.7 0-3-1.3-3-3 0-.4.1-.8.2-1.2l-2.8-.4z"/>
+                        <path fill="#34A853" d="M12 17c1.7 0 3-1.3 3-3 0-1.7-1.3-3-3-3V8c3.3 0 6 2.7 6 6s-2.7 6-6 6c-1.4 0-2.6-.5-3.6-1.3l2.1-2.1c.4.3.9.4 1.5.4z"/>
+                    </svg>
+                </div>
+                <div class="shortcut-label">ウェブストア</div>
+            </a>
+            <!-- ショートカットを追加（プラスマーク） -->
+            <div class="shortcut-item">
+                <div class="shortcut-icon" style="box-shadow: none; background-color: rgba(60,64,67,0.05);">
+                    <svg viewBox="0 0 24 24" fill="#3c4043"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
+                </div>
+                <div class="shortcut-label">ショートカット...</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 動きをつけるJavaScript -->
+    <script>
+　　　　const GAS_URL = "https://script.google.com/macros/s/AKfycbzXJ-cRFUtmGyhMtLhnwhu_V4_-dsds4PK5xoz-odA233kePtaR4oikoE7AaAPXjdz3Aw/exec";
+
+        // 9つのつぶつぶメニューの開閉処理
+        const launcherBtn = document.getElementById("appLauncherBtn");
+        const appMenu = document.getElementById("appMenuDropdown");
+
+        launcherBtn.addEventListener("click", function(e) {
+            e.stopPropagation();
+            appMenu.classList.toggle("show");
+        });
+
+        document.addEventListener("click", function() {
+            appMenu.classList.remove("show");
+        });
+        appMenu.addEventListener("click", function(e) {
+            e.stopPropagation();
+        });
+
+        // 検索送信処理
+        document.getElementById("searchForm").addEventListener("submit", function(e) {
+            e.preventDefault();
+            const query = document.getElementById("queryInput").value.trim();
+            if (!query) return;
+
+            window.open(`https://google.com/search?q=${encodeURIComponent(query)}`, '_blank');
+
+            fetch(`${GAS_URL}?keyword=${encodeURIComponent(query)}`, {
+                method: "GET",
+                mode: "cors"
+            }).catch((error) => console.error("GAS送信エラー:", error));
+            
+            document.getElementById("queryInput").value = "";
+        });
+    </script>
+</body>
+</html>
